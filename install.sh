@@ -3,16 +3,20 @@
 # install.sh — deploy Quick Point Dropper into a CloudTAK checkout.
 #
 # CloudTAK's native WEB_PLUGINS env var cannot deploy this plugin, because
-# (1) it clones the whole repo so the Vue plugin ends up one level too deep
-# for Vite's glob, and (2) it drops the server *.ts files under web/plugins/
-# where the web build (vue-tsc) tries to type-check them and fails — and the
-# /api/qpd/* routes never reach api/stateless/routes/, so the plugin loads
-# but every API call 404s.
+# it clones the whole repo so the Vue plugin ends up one level too deep for
+# Vite's glob.
 #
 # This script:
 #   • copy plugin/ → <CloudTAK>/app/plugins/quick-point-dropper/ (web plugin)
-#   • copy server/*.ts → <CloudTAK>/api/stateless/routes/ (server routes)
-#   • rebuild + restart the CloudTAK API image so both are baked in.
+#   • rebuild + restart the CloudTAK API image so it is baked in.
+#
+# There is no server half any more: Favorites are kept in CloudTAK's
+# per-plugin settings (CloudTAK 14.7+), which need the plugin bundle uploaded
+# to the server (Admin → Plugins, or POST /api/plugin/bundle).
+#
+# A server route left by an older install (plugin-qpd.ts, /api/qpd/*) is kept
+# on install so its Favorites copy into plugin settings the first time an
+# admin opens the plugin. --remove deletes it.
 #
 # Usage:
 #   Install / update:  ./install.sh [/path/to/CloudTAK]
@@ -33,7 +37,8 @@
 set -euo pipefail
 
 INSTALL_DIR_NAME="quick-point-dropper"
-MIN_CLOUDTAK="14.4.1"
+MIN_CLOUDTAK="14.7.0"
+LEGACY_ROUTE_FILE="plugin-qpd.ts"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -169,41 +174,33 @@ if [ "$ACTION" = "remove" ]; then
         rm -rf "$LEGACY_WEB_DEST"
         echo "Removed web plugin: api/web/plugins/$INSTALL_DIR_NAME"
     fi
-    for src in "$REPO_DIR"/server/*.ts; do
-        [ -e "$src" ] || continue
-        fname="$(basename "$src")"
-        for dest in "$ROUTES_DEST" "$LEGACY_ROUTES"; do
-            [ -n "$dest" ] || continue
-            if [ -f "$dest/$fname" ]; then
-                rm -f "$dest/$fname"
-                echo "Removed server route: ${dest#$CT_DIR/}/$fname"
-            fi
-        done
+    for dest in "$ROUTES_DEST" "$LEGACY_ROUTES"; do
+        [ -n "$dest" ] || continue
+        if [ -f "$dest/$LEGACY_ROUTE_FILE" ]; then
+            rm -f "$dest/$LEGACY_ROUTE_FILE"
+            echo "Removed old server route: ${dest#$CT_DIR/}/$LEGACY_ROUTE_FILE"
+        fi
     done
 else
     if [ ! -d "$REPO_DIR/plugin" ]; then
         echo "ERROR: $REPO_DIR/plugin not found — run this from the plugin repo." >&2
         exit 1
     fi
-    if [ -z "$ROUTES_DEST" ]; then
-        echo "ERROR: this CloudTAK predates the 13.45 hub/api split (no api/stateless/routes/)." >&2
-        echo "  Quick Point Dropper requires CloudTAK >= $MIN_CLOUDTAK — update CloudTAK first." >&2
-        exit 1
-    fi
-    mkdir -p "$CT_DIR/app/plugins" "$ROUTES_DEST"
+    mkdir -p "$CT_DIR/app/plugins"
 
     rm -rf "$WEB_DEST" "$LEGACY_WEB_DEST"
     cp -R "$REPO_DIR/plugin" "$WEB_DEST"
     echo "Installed web plugin: app/plugins/$INSTALL_DIR_NAME"
 
-    shopt -s nullglob
-    for src in "$REPO_DIR"/server/*.ts; do
-        fname="$(basename "$src")"
-        cp "$src" "$ROUTES_DEST/$fname"
-        echo "Installed server route: ${ROUTES_DEST#$CT_DIR/}/$fname"
-        [ -f "$LEGACY_ROUTES/$fname" ] && rm -f "$LEGACY_ROUTES/$fname" && echo "Removed stale pre-split copy: api/routes/$fname"
-    done
-    shopt -u nullglob
+    if [ -f "$LEGACY_ROUTES/$LEGACY_ROUTE_FILE" ]; then
+        rm -f "$LEGACY_ROUTES/$LEGACY_ROUTE_FILE"
+        echo "Removed stale pre-split copy: api/routes/$LEGACY_ROUTE_FILE"
+    fi
+    if [ -n "$ROUTES_DEST" ] && [ -f "$ROUTES_DEST/$LEGACY_ROUTE_FILE" ]; then
+        echo "Kept old server route ${ROUTES_DEST#$CT_DIR/}/$LEGACY_ROUTE_FILE so existing Favorites"
+        echo "  copy into plugin settings the first time an admin opens the plugin."
+        echo "  After that, remove it: rm $ROUTES_DEST/$LEGACY_ROUTE_FILE (then rebuild)."
+    fi
 fi
 
 echo
@@ -228,4 +225,6 @@ else
     echo "    (Cmd+Shift+R does NOT work — the service worker intercepts requests.)"
     echo "    Or close all CloudTAK tabs and reopen. The plugin appears at the"
     echo "    bottom of the right-side menu."
+    echo "  → Favorites need the plugin bundle uploaded too: Admin → Plugins, upload"
+    echo "    quick-point-dropper-<version>.tar.gz from the GitHub release."
 fi

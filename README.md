@@ -4,7 +4,7 @@ A CloudTAK plugin for dropping and editing map points quickly.
 
 Pick an icon, click the map, and a CoT point is created. Click an existing point to change its title, remarks, icon, or location. Shared **Favorites** sit at the top of the menu so the icons you use most are one tap away.
 
-**Minimum CloudTAK: v14.4.1**. Built and verified against CloudTAK v14.4.1 (commit 184ecb2, 2026-11-27). There is no upper limit, and newer CloudTAK versions are expected to work. Please report breakage as an issue.
+**Minimum CloudTAK: v14.7.0**. Built and verified against CloudTAK v14.7.0 (commit 40eb53e, 2026-12-04). There is no upper limit, and newer CloudTAK versions are expected to work. Please report breakage as an issue.
 
 ## What it does
 
@@ -15,9 +15,21 @@ Pick an icon, click the map, and a CoT point is created. Click an existing point
 - Click an existing point to edit it in place: retitle, rewrite remarks, **Move**, **Change Icon**, or **Delete**
 - **Favorites** are shared for everyone on the server. Only a CloudTAK system admin can add, remove, or arrange them
 
+## Favorites storage
+
+Favorites are kept in CloudTAK's per-plugin settings storage (CloudTAK 14.7+), under the key `favorites`. There is no server-side code and no database table of the plugin's own.
+
+Plugin settings belong to the plugin's record on the server, so **the plugin bundle must be uploaded to CloudTAK** (Admin → Plugins, or `POST /api/plugin/bundle`) even if you use the compiled install below. Without it, the plugin shows the four default Favorites read-only.
+
+**Upgrading from 2.x:** 2.x kept Favorites in its own Postgres tables behind `/api/qpd/*`. `./install.sh` leaves that old route in place. The first time a system admin opens the plugin, the old Favorites are copied into plugin settings. After that, delete `api/stateless/routes/plugin-qpd.ts` and rebuild, or run `./install.sh --remove` and install again. The old `qpd_favorites`, `qpd_sections` and `qpd_meta` tables are no longer used and can be dropped.
+
 ## Install
 
-Do not use CloudTAK’s `WEB_PLUGINS` setting. Use this installer:
+There are two ways to install. Both need the bundle uploaded for Favorites (see above).
+
+**Runtime bundle (web, iOS and Android, no rebuild):** upload `quick-point-dropper-<version>.tar.gz` from the GitHub release under Admin → Plugins. Users then load it under **Settings → Plugins**. See [Mobile](#mobile-cloudtak-iosandroid-app).
+
+**Compiled into the web build:** do not use CloudTAK’s `WEB_PLUGINS` setting. Use this installer:
 
 ```bash
 git clone https://github.com/ValleyTacticalSolutions/cloudtak-plugin-quick-point-dropper.git
@@ -77,13 +89,13 @@ None. The plugin no longer imports anything from CloudTAK's `src/`, so it also w
 - `plugin/lib/vendor/MenuTemplate.vue` is a copy of CloudTAK's menu frame, and `plugin/lib/vendor/coordinateFormat.ts` a copy of its coordinate helper. Re-sync them when CloudTAK changes the menu chrome or coordinate handling.
 - Icons and icon packs are read from the CloudTAK iconset endpoints (`/api/iconset`, `/api/icon`) instead of the host's local icon cache.
 - `@tak-ps/node-cot/normalize_geojson` is bundled into the plugin.
-- Server: `../../common/auth.js`, `../config.js`
+- Favorites use the plugin settings routes (`/api/plugin/:plugin/settings/favorites`). A runtime bundle gets its plugin id from `api.plugin`; the compiled install looks it up by name (`quick-point-dropper`) with `GET /api/plugin`.
 
 ## Mobile (CloudTAK iOS/Android app)
 
-The mobile bundle needs **CloudTAK v14.4.1 or newer** (runtime plugins, the same minimum as the compiled install).
+The mobile bundle needs **CloudTAK v14.7.0 or newer** (plugin settings storage). The bundle's manifest says `"cloudtak": ">=14.7.0"`, so older servers refuse it.
 
-The native apps only run runtime bundles, not plugins compiled into the web build. The bundle covers the web half only, so **the server-side install is still required**: the `/api/qpd/*` routes (Favorites) must be installed on the CloudTAK server with `./install.sh` and the API image rebuilt.
+The native apps only run runtime bundles, not plugins compiled into the web build. The bundle is the whole plugin: no server-side install or API rebuild is needed.
 
 1. Build: `npm install && npm run bundle` creates `release/quick-point-dropper-<version>.tar.gz` (`manifest.json` + `index.js`). GitHub releases carry the same file.
 2. Upload (CloudTAK admin): `POST /api/plugin/bundle` with the tar.gz.
@@ -95,7 +107,7 @@ On a phone, dropping works by tap alone: pick an icon, close the menu sheet, the
 
 ## Development
 
-The compiled install builds the plugin inside CloudTAK. To check it against the latest CloudTAK `main` (ESLint, `vue-tsc`, Vite build, API oxlint and `tsc`):
+The compiled install builds the plugin inside CloudTAK. Do not load the runtime bundle in the web app as well, or the plugin runs twice. To check it against the latest CloudTAK `main` (ESLint, `vue-tsc` and Vite build):
 
 ```bash
 bash verify-cloudtak.sh . quick-point-dropper

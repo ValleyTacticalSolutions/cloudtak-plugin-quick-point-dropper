@@ -21,6 +21,11 @@ export function setHost(api: PluginAPI | undefined): void {
     host = api;
 }
 
+/** The PluginAPI handed to the plugin, when one has been set */
+export function hostApi(): PluginAPI | undefined {
+    return host;
+}
+
 function capacitor(): CapacitorLike | undefined {
     return (globalThis as { Capacitor?: CapacitorLike }).Capacitor;
 }

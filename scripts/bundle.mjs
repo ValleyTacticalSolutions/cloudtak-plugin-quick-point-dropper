@@ -27,7 +27,9 @@ const manifest = {
     description: pkg.description,
     author: meta.author,
     license: pkg.license,
-    homepage: meta.homepage
+    homepage: meta.homepage,
+    // Minimum only: CloudTAK refuses the upload and the load below this version
+    cloudtak: pkg.cloudtak?.minVersion ? `>=${pkg.cloudtak.minVersion}` : undefined
 };
 for (const k of Object.keys(manifest)) if (manifest[k] === undefined) delete manifest[k];
 if (meta.logo) {

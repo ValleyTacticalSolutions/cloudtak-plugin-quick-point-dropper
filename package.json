@@ -1,6 +1,6 @@
 {
   "name": "cloudtak-plugin-quick-point-dropper",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "description": "CloudTAK plugin: drop CoT points from icon packs with a shared admin-curated Favorites list",
   "license": "AGPL-3.0-or-later",
@@ -9,7 +9,7 @@
     "url": "https://github.com/ValleyTacticalSolutions/cloudtak-plugin-quick-point-dropper.git"
   },
   "cloudtak": {
-    "minVersion": "14.4.1"
+    "minVersion": "14.7.0"
   },
   "scripts": {
     "verify": "bash verify-cloudtak.sh . quick-point-dropper",
