@@ -207,16 +207,17 @@ export async function listFavorites(): Promise<FavoritesResponse> {
     const stored = await readStored(id);
     if (stored) return { ...stored, writable: admin };
 
-    // First run on settings storage: carry over the old server-side Favorites once
-    const legacy = await readLegacy();
-    if (legacy && admin) {
+    // First run on settings storage: an admin saves the old server-side Favorites (or the
+    // defaults) once, so later loads find the key and skip the legacy probe
+    const initial = await readLegacy() ?? defaults();
+    if (admin) {
         try {
-            await writeStored(id, legacy);
+            await writeStored(id, initial);
         } catch (err) {
-            console.warn('[qpd] could not copy legacy Favorites into plugin settings', err);
+            console.warn('[qpd] could not save the initial Favorites to plugin settings', err);
         }
     }
-    return { ...(legacy ?? defaults()), writable: admin };
+    return { ...initial, writable: admin };
 }
 
 export async function addFavorite(icon: {
