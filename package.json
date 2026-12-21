@@ -1,6 +1,6 @@
 {
   "name": "cloudtak-plugin-quick-point-dropper",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "type": "module",
   "description": "CloudTAK plugin: drop CoT points from icon packs with a shared admin-curated Favorites list",
   "license": "AGPL-3.0-or-later",
@@ -12,6 +12,7 @@
     "minVersion": "14.7.0"
   },
   "scripts": {
+    "test": "node --test tests/*.test.ts",
     "verify": "bash verify-cloudtak.sh . quick-point-dropper",
     "build:bundle": "vite build --config vite.bundle.config.ts",
     "bundle": "npm run build:bundle && node scripts/bundle.mjs"
