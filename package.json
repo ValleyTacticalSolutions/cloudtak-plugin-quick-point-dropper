@@ -12,6 +12,7 @@
     "minVersion": "14.7.0"
   },
   "scripts": {
+    "test": "node --test tests/*.test.ts",
     "verify": "bash verify-cloudtak.sh . quick-point-dropper",
     "build:bundle": "vite build --config vite.bundle.config.ts",
     "bundle": "npm run build:bundle && node scripts/bundle.mjs"

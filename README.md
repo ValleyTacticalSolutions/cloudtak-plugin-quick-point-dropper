@@ -10,6 +10,7 @@ Pick an icon, click the map, and a CoT point is created. Click an existing point
 
 - Drop points from **Favorites**, CloudTAK’s four **Standard** points (unknown, friendly, hostile, neutral), or any icon pack
 - Type a **Title / Callsign** and **Notes / Remarks** that apply to the next drop
+- Every point gets a **Drive To** link (Google Maps directions to the point). Enter a **Phone Number** to add a **Call** link too
 - Paste coordinates (**DD, DM, DMS, MGRS, or UTM**) to place or move a point without clicking the map
 - **Continuous Dropping** (on by default) keeps drop mode on after each point; turn it off to drop one point per icon tap
 - **Enumerate Points** appends a running number to each dropped callsign
@@ -57,7 +58,7 @@ After it finishes, in CloudTAK go to **Settings → Refresh App**. A normal brow
 1. Open **Quick Point Dropper** from the right-side menu.
 2. Choose **Favorites**, **Standard**, or an icon pack. Search to filter; use the list/grid button to show names.
 3. Tap an icon. The cursor becomes a crosshair — each map click (or tap, on a phone) drops a new point. With **Continuous Dropping** off, drop mode ends after one point; tap the icon again for the next. The setting is remembered on that device.
-4. Optional: set Title / Callsign, Notes / Remarks, or paste coordinates before you drop.
+4. Optional: set Title / Callsign, Notes / Remarks, Phone Number, or paste coordinates before you drop.
 5. Tap **Stop Dropping Points** in the bottom bar, or press **Escape**, to leave drop mode. On a phone, close the menu sheet to reach the map: drop mode stays on until you tap **Stop Dropping Points**.
 6. With drop mode off, click a point on the map to edit it. Overlapping points use CloudTAK’s picker.
 7. System admins tap **Edit Favorites** to star icons and arrange sections.

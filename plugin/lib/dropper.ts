@@ -11,6 +11,7 @@ import {
     standardIcons,
     matchStandardType,
 } from './standard-icons.ts';
+import { pointLinks, phoneFromLinks } from './links.ts';
 import { parseLatLng, formatLatLng, isCoordMode, type CoordMode } from './coords.ts';
 import {
     listFavorites,
@@ -101,6 +102,7 @@ export interface EditingPoint {
     lat: number;
     icon?: string;
     cotType?: string;
+    links?: unknown[];
 }
 
 export const state = reactive({
@@ -112,6 +114,7 @@ export const state = reactive({
     continuous: loadContinuous(),
     title: '',
     remarks: '',
+    phone: '',
     packs: [] as IconPack[],
     selectedPack: FAVORITES_PACK,
     selectedFolder: ALL_FOLDERS,
@@ -624,7 +627,7 @@ let removeAfterEach: (() => void) | undefined;
 let stopMapStoreWatch: (() => void) | undefined;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let suppressSave = false;
-let preEdit: { title: string; remarks: string } | null = null;
+let preEdit: { title: string; remarks: string; phone: string } | null = null;
 let titleInputEl: HTMLInputElement | null = null;
 
 export function bindTitleInput(el: HTMLInputElement | null): void {
@@ -666,10 +669,11 @@ function scheduleEditSave(): void {
 
 watch(() => state.title, scheduleEditSave);
 watch(() => state.remarks, scheduleEditSave);
+watch(() => state.phone, scheduleEditSave);
 
 function snapshotPreEdit(): void {
     if (state.editing || preEdit) return;
-    preEdit = { title: state.title, remarks: state.remarks };
+    preEdit = { title: state.title, remarks: state.remarks, phone: state.phone };
 }
 
 function restorePreEdit(): void {
@@ -677,6 +681,7 @@ function restorePreEdit(): void {
     suppressSave = true;
     state.title = preEdit.title;
     state.remarks = preEdit.remarks;
+    state.phone = preEdit.phone;
     preEdit = null;
     queueMicrotask(() => {
         suppressSave = false;
@@ -709,6 +714,7 @@ export function clearSelection(): void {
     suppressSave = true;
     state.title = '';
     state.remarks = '';
+    state.phone = '';
     state.selected = null;
     queueMicrotask(() => {
         suppressSave = false;
@@ -1159,6 +1165,13 @@ async function upsertCot(opts: {
     norm.properties.how = 'h-g-i-g-o';
     norm.properties.archived = true;
     norm.properties.remarks = remarks;
+    norm.properties.links = pointLinks({
+        id: opts.id,
+        lat: opts.lat,
+        lng: opts.lng,
+        phone: state.phone,
+        existing: state.editing?.id === opts.id ? state.editing.links : undefined,
+    });
     if (preserve) {
         if (useType) norm.properties.type = useType;
         if (useIcon) {
@@ -1275,6 +1288,7 @@ async function beginEdit(uid: string): Promise<void> {
     suppressSave = true;
     state.title = String(props.callsign || '');
     state.remarks = remarksText(props.remarks);
+    state.phone = phoneFromLinks(props.links);
     const icon = typeof props.icon === 'string' ? props.icon : '';
     const cotType = typeof props.type === 'string' ? props.type : '';
     state.editing = {
@@ -1283,6 +1297,7 @@ async function beginEdit(uid: string): Promise<void> {
         lat: Number(geom.coordinates[1]),
         icon: icon || undefined,
         cotType: cotType || undefined,
+        links: Array.isArray(props.links) ? props.links : undefined,
     };
 
     const standard = matchStandardType(cotType);

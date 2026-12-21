@@ -262,6 +262,24 @@
         </div>
         <div
             v-show='!state.organizing'
+            class='mb-2'
+        >
+            <label
+                class='form-label small mb-1'
+                for='qpd-phone'
+            >Phone Number</label>
+            <input
+                id='qpd-phone'
+                v-model='state.phone'
+                class='form-control form-control-sm'
+                type='tel'
+                inputmode='tel'
+                autocomplete='off'
+                placeholder='Optional'
+            >
+        </div>
+        <div
+            v-show='!state.organizing'
             class='mb-3'
         >
             <label class='form-label small mb-1'>Coordinates</label>
