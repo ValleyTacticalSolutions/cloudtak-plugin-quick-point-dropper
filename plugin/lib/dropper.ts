@@ -31,6 +31,7 @@ export const UNGROUPED_FOLDER = '__ungrouped__';
 
 const LS_LAST_PACK = 'cloudtak-qpd-lastIconset';
 const LS_DETAILED = 'cloudtak-qpd-detailedView';
+const LS_CONTINUOUS = 'cloudtak-qpd-continuousDrop';
 
 /**
  * The members of CloudTAK's live map store this plugin uses. The store is read from the host's
@@ -108,6 +109,7 @@ export const state = reactive({
     dropping: false,
     writable: false,
     detailed: loadDetailed(),
+    continuous: loadContinuous(),
     title: '',
     remarks: '',
     packs: [] as IconPack[],
@@ -141,6 +143,20 @@ function loadDetailed(): boolean {
     } catch {
         return false;
     }
+}
+
+/** On unless the user turned it off: each map click keeps dropping until stopped. */
+function loadContinuous(): boolean {
+    try {
+        return localStorage.getItem(LS_CONTINUOUS) !== '0';
+    } catch {
+        return true;
+    }
+}
+
+export function setContinuous(value: boolean): void {
+    state.continuous = !!value;
+    try { localStorage.setItem(LS_CONTINUOUS, state.continuous ? '1' : '0'); } catch { /* ignore */ }
 }
 
 function loadLastPack(): string {
@@ -1229,6 +1245,7 @@ export async function applyCoords(raw: string): Promise<{ ok: boolean; text: str
             enumerate: state.enumerate,
         });
         panToIfNeeded(parsed.lng, parsed.lat);
+        if (!state.continuous) stopDrop();
         return { ok: true, text: '', error: '' };
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
@@ -1334,6 +1351,7 @@ const onMapClick = (e: MapClickEvent): void => {
         }).catch((err) => {
             state.error = err instanceof Error ? err.message : String(err);
         });
+        if (!state.continuous) stopDrop();
         suppressCloudtakUi();
         applyDropCursor();
         return;
