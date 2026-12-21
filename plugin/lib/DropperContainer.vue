@@ -192,6 +192,24 @@
         >
             <label
                 class='small text-nowrap mb-0'
+                for='qpd-continuous'
+            >Continuous Dropping</label>
+            <div class='form-check form-switch mb-0'>
+                <input
+                    id='qpd-continuous'
+                    class='form-check-input qpd-enum-switch'
+                    type='checkbox'
+                    :checked='state.continuous'
+                    @change='onContinuousToggle'
+                >
+            </div>
+        </div>
+        <div
+            v-show='!state.organizing'
+            class='qpd-enum-row mb-2'
+        >
+            <label
+                class='small text-nowrap mb-0'
                 for='qpd-enumerate'
             >Enumerate Points</label>
             <div class='form-check form-switch mb-0'>
@@ -429,6 +447,7 @@ import {
     defaultCallsign,
     iconLabel,
     bindTitleInput,
+    setContinuous,
     setEnumerate,
     setEnumerateNext,
     resetEnumerate,
@@ -629,6 +648,10 @@ function onPluginKey(ev: KeyboardEvent): void {
         ev.stopImmediatePropagation();
         typeIntoTitle(ev.key);
     }
+}
+
+function onContinuousToggle(ev: Event): void {
+    setContinuous((ev.target as HTMLInputElement).checked);
 }
 
 function onEnumerateToggle(ev: Event): void {
